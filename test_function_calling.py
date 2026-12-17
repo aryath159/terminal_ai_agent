@@ -7,7 +7,7 @@ from api_client import (
     delete_task_from_api ,
     complete_task_in_api
 )
-from main  import get_tasks 
+
 import json
 
 
@@ -109,84 +109,116 @@ all_tools = [
 ]
 
 #ask gemini to decide weather to call the function 
-interaction = client.interactions.create(
-    model="gemini-3.5-flash-lite",
-    input = """
-    Show me all my tasks.
-    Add a task to learn machine learning.
-    Mark Practice DSA as completed.
-    Tell me the final task list.
-    """,
-    tools=all_tools
-)
 
+# print("reply from gemini \n" , interaction)
+# print("\n")
+# print("\ninteraction.steps \n" , interaction.steps)
+# print("\ninteraction.id \n" , interaction.id)
+# print("\ninteraction.previous_interaction_id \n" , interaction.previous_interaction_id)
+#print("\ncall_id\n", interaction.FunctionCallStep)
 #check weather gemini requested a function call
 
-max_tool_rounds = 10
-tool_round = 0
-
-previous_interaction_id = interaction.id
-while True:
-
-    if tool_round >= max_tool_rounds:
-        print("Maximum tool-call rounds reached.")
-        break
-
-    tool_round += 1
-
-    function_calls = [
-        step for step in interaction.steps
-        if step.type == "function_call"
-    ]
-
-    # No more function calls means Gemini has finished.
-    if not function_calls:
-        break
-
-    function_results = []
-
-    for step in function_calls:
-
-        print("function requested " , step.name)
-
-        function_to_call = function_registry.get(step.name)
-
-        if function_to_call is None :
-            result_data ={
-                "success": False,
-                "message": f"Unknown function: {step.name}"
-            }
-
-        else :
-
-            try :
-                result = function_to_call(**step.arguments)
-
-                result_data = to_jsonable(result)
-
-
-            except Exception as error :
-                result_data = {
-                    "success": False,
-                    "message": str(error)
-                }
-
-
-        function_results.append({
-            "type": "function_result",
-            "name": step.name,
-            "call_id": step.id,
-            "result": json.dumps(result_data)
-        })
+def run_agent(user_prompt) :
 
     interaction = client.interactions.create(
         model="gemini-3.5-flash-lite",
-        previous_interaction_id=interaction.id,
-        input=function_results,
+        input = user_prompt ,
         tools=all_tools
     )
 
-print("\nGemini:", interaction.output_text)
+    max_tool_rounds = 10
+    tool_round = 0
+
+        
+    while True:
+
+
+
+        if tool_round >= max_tool_rounds:
+            print("Maximum tool-call rounds reached.")
+            break
+
+        tool_round += 1
+
+        function_calls = [
+            step for step in interaction.steps
+            if step.type == "function_call"
+        ]
+
+        # No more function calls means Gemini has finished.
+        if not function_calls:
+            break
+
+        function_results = []
+
+        for step in function_calls:
+
+            # print("function requested " , step.name)
+            # print("\n")
+
+            function_to_call = function_registry.get(step.name)
+
+            
+
+            if function_to_call is None :
+                result_data ={
+                    "success": False,
+                    "message": f"Unknown function: {step.name}"
+                }
+
+            else :
+
+                try :
+                    # print( "step.arguments " , step.arguments)
+                    
+                    result = function_to_call(**step.arguments)
+                   # print("reply from backend \n" , result) 
+                
+
+
+
+                    result_data = to_jsonable(result)
+
+
+                except Exception as error :
+                    result_data = {
+                        "success": False,
+                        "message": str(error)
+                    }
+
+
+            function_results.append({
+                "type": "function_result",
+                "name": step.name,
+                "call_id": step.id,
+                "result": json.dumps(result_data)
+            })
+
+            #print("\nfunction_results\n" , function_results)
+
+        interaction = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            previous_interaction_id=interaction.id,
+            input=function_results,
+            tools=all_tools
+        )
+
+    return interaction.output_text
+
+
+while True :
+
+    user_prompt = input("\nYou : ")
+
+    if user_prompt.lower() in ["exit" , "quit" , "q"] :
+        print("AI agent : good bye")
+        break 
+
+    if not user_prompt.strip() :
+        continue 
+
+    response = run_agent(user_prompt)
+    print("\nAi agent : " , response)
 
 
 

@@ -1,3 +1,5 @@
+# this is backend 
+# run it using the following cmd 
 # uvicorn main:app --reload 
 
 from fastapi import FastAPI 
@@ -45,18 +47,18 @@ def add_task(task_data: TaskCreate):
         "task": new_task
     }
 
-def add_task_for_ai(description : str):
-    new_id = max(task.id for task in tasks) + 1 
+# def add_task_for_ai(description : str):
+#     new_id = max(task.id for task in tasks) + 1 
 
-    new_task = Task(
-        id=new_id,
-        description=description,
-        completed=False
-    )
+#     new_task = Task(
+#         id=new_id,
+#         description=description,
+#         completed=False
+#     )
 
-    tasks.append(new_task)
+#     tasks.append(new_task)
 
-    return new_task
+#     return new_task
 
 @app.patch("/tasks/{task_id}")
 def complete_task(task_id: int):
@@ -68,21 +70,21 @@ def complete_task(task_id: int):
     return {"message": "Task not found"}
 
 
-def complete_task_for_ai(task_id : int) :
+# def complete_task_for_ai(task_id : int) :
 
-    for task in tasks :
-        if task.id == task_id :
-            task.completed = True
-            return {
-                "success" : True ,
-                "message" : "Task marked as completed",
-                "task" : task.model_dump()
-            }
+#     for task in tasks :
+#         if task.id == task_id :
+#             task.completed = True
+#             return {
+#                 "success" : True ,
+#                 "message" : "Task marked as completed",
+#                 "task" : task.model_dump()
+#             }
 
-    return {
-        "success" : False ,
-        "message" : f"Task with ID {task_id} not found"
-    }
+#     return {
+#         "success" : False ,
+#         "message" : f"Task with ID {task_id} not found"
+#     }
 
 
 
@@ -96,19 +98,19 @@ def delete_task(task_id: int):
     return {"message": "Task not found"}
 
 
-def delete_task_for_ai(task_id: int) :
+# def delete_task_for_ai(task_id: int) :
 
-    for task in tasks :
-        if(task.id == task_id):
-            tasks.remove(task)
+#     for task in tasks :
+#         if(task.id == task_id):
+#             tasks.remove(task)
 
-            return {
-                "success" : True ,
-                "message" : "Task deleted successfully" ,
-                "task_id" : task_id
-            }
+#             return {
+#                 "success" : True ,
+#                 "message" : "Task deleted successfully" ,
+#                 "task_id" : task_id
+#             }
 
-    return {
-        "success" : False ,
-        "message" : f"Task with Id {task_id} not found"
-    }
+#     return {
+#         "success" : False ,
+#         "message" : f"Task with Id {task_id} not found"
+#     }
