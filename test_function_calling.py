@@ -125,7 +125,7 @@ previous_interaction_id = None
 def run_agent(user_prompt) :
 
     global previous_interaction_id
-    
+
     interaction_args = {
         "model":"gemini-3.5-flash-lite",
         "input" : user_prompt ,
@@ -161,22 +161,40 @@ def run_agent(user_prompt) :
 
         for step in function_calls:
 
-            # print("function requested " , step.name)
-            # print("\n")
             function_to_call = function_registry.get(step.name)
 
             if function_to_call is None :
-                result_data ={
+                result_data = {
                     "success": False,
                     "message": f"Unknown function: {step.name}"
                 }
+
             else :
+
                 try :
-                    # print( "step.arguments " , step.arguments)
+                   
+                    if step.name == "delete_task_for_ai" :
+                        
+                        
+                        confirmation = input(
+                            f"Ai agent : Are u sure u want to delete task id {step.arguments['task_id']} ? (yes/no): "
+                        )
+
+                        if confirmation.strip().lower() in ["yes" , "y"] :
+                            result = function_to_call(**step.arguments)
+                            result_data = to_jsonable(result)
+                        else :
+                            result_data = {
+                                "success": False,
+                                "message": "Deletion cancelled by the user."
+                            }
                     
-                    result = function_to_call(**step.arguments)
-                   # print("reply from backend \n" , result) 
-                    result_data = to_jsonable(result)
+                    else :
+
+                        result = function_to_call(**step.arguments)
+                        result_data = to_jsonable(result)
+
+                        
 
 
                 except Exception as error :
