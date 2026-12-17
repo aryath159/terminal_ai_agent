@@ -118,22 +118,30 @@ all_tools = [
 #print("\ncall_id\n", interaction.FunctionCallStep)
 #check weather gemini requested a function call
 
+
+previous_interaction_id = None
+
+
 def run_agent(user_prompt) :
 
-    interaction = client.interactions.create(
-        model="gemini-3.5-flash-lite",
-        input = user_prompt ,
-        tools=all_tools
-    )
+    global previous_interaction_id
+    
+    interaction_args = {
+        "model":"gemini-3.5-flash-lite",
+        "input" : user_prompt ,
+        "tools" : all_tools
+    }
+
+    if previous_interaction_id is not None :
+        interaction_args["previous_interaction_id"] = previous_interaction_id
+
+    interaction = client.interactions.create(**interaction_args)
 
     max_tool_rounds = 10
     tool_round = 0
 
         
     while True:
-
-
-
         if tool_round >= max_tool_rounds:
             print("Maximum tool-call rounds reached.")
             break
@@ -155,28 +163,19 @@ def run_agent(user_prompt) :
 
             # print("function requested " , step.name)
             # print("\n")
-
             function_to_call = function_registry.get(step.name)
-
-            
 
             if function_to_call is None :
                 result_data ={
                     "success": False,
                     "message": f"Unknown function: {step.name}"
                 }
-
             else :
-
                 try :
                     # print( "step.arguments " , step.arguments)
                     
                     result = function_to_call(**step.arguments)
                    # print("reply from backend \n" , result) 
-                
-
-
-
                     result_data = to_jsonable(result)
 
 
@@ -203,6 +202,7 @@ def run_agent(user_prompt) :
             tools=all_tools
         )
 
+    previous_interaction_id = interaction.id
     return interaction.output_text
 
 
@@ -217,8 +217,12 @@ while True :
     if not user_prompt.strip() :
         continue 
 
-    response = run_agent(user_prompt)
-    print("\nAi agent : " , response)
+    try :
+        response = run_agent(user_prompt)
+        print("\nAi agent : " , response)
+
+    except Exception as error :
+        print("\n Something went wrong: " , error)
 
 
 

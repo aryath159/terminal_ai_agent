@@ -25,9 +25,7 @@ def complete_task_in_api(task_id : int):
     response = requests.patch(
         f"{API_BASE_URL}/tasks/{task_id}"
     )
-
     response.raise_for_status()
-
     return response.json() 
 
 def delete_task_from_api(task_id :int) :

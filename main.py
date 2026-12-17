@@ -70,21 +70,6 @@ def complete_task(task_id: int):
     return {"message": "Task not found"}
 
 
-# def complete_task_for_ai(task_id : int) :
-
-#     for task in tasks :
-#         if task.id == task_id :
-#             task.completed = True
-#             return {
-#                 "success" : True ,
-#                 "message" : "Task marked as completed",
-#                 "task" : task.model_dump()
-#             }
-
-#     return {
-#         "success" : False ,
-#         "message" : f"Task with ID {task_id} not found"
-#     }
 
 
 
