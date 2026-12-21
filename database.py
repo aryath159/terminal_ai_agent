@@ -1,14 +1,28 @@
 import sqlite3
+
+#path helps to work with filesystem
 from pathlib import Path 
 
+# for closing the conncetion after transaction
+from contextlib import closing
+
+
+# __file__ points to current python file 
+# .resolve changes it into path 
+# .parent - gets the directory containing the file 
+# then creates/points to  tasks.db file in it 
 DB_PATH = Path(__file__).resolve().parent / "tasks.db"
+
+
+# cretes a connction with sqlite db
+# and return a connection object
 
 def get_connection():
     return sqlite3.connect(DB_PATH)
 
 
 def initialize_db():
-    with get_connection() as conn :
+    with closing(get_connection()) as conn :
         conn.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,6 +40,7 @@ def initialize_db():
 
         if count == 0 :
 
+            # question marks are place holders 
             conn.executemany(
                 "INSERT INTO tasks (description , completed) VALUES (?,?)" ,
                 [
@@ -36,7 +51,7 @@ def initialize_db():
             )
 
 def get_tasks_db():
-    with get_connection() as conn :
+    with closing(get_connection()) as conn :
         rows = conn.execute(
             "SELECT id, description , completed FROM tasks"
         ).fetchall()
@@ -53,62 +68,76 @@ def get_tasks_db():
 
 def add_task_db(description : str):
 
-    with get_connection() as conn :
+    with closing(get_connection()) as conn :
 
-        cursor = conn.execute(
-            "INSERT INTO tasks (description , completed) VALUES (?,?)" ,
-            (description , 0)
-        )
+        with conn :
+            cursor = conn.execute(
+                "INSERT INTO tasks (description , completed) VALUES (?,?)" ,
+                (description , 0)
+            )
 
-        task_id = cursor.lastrowid 
+            task_id = cursor.lastrowid 
 
-        return {
-            "id" : task_id ,
-            "description" : description ,
-            "completed" : False
-        }
+            return {
+                "id" : task_id ,
+                "description" : description ,
+                "completed" : False
+            }
 
 
 def complete_task_db(task_id : int) :
-    with get_connection() as conn :
-        cursor = conn.execute(
-            "UPDATE tasks SET completed = 1 WHERE id = ?",
-            (task_id,)
-        )
+    with closing(get_connection()) as conn :
+        with conn :
+                
+            cursor = conn.execute(
+                "UPDATE tasks SET completed = 1 WHERE id = ?",
+                (task_id,)
+            )
 
-        if cursor.rowcount == 0 :
+            # rowcount tells how many rows were affected by the sql operation
+            if cursor.rowcount == 0 :
+                return {
+                    "success" : False ,
+                    "message" : f"task with task id {task_id} not found"
+                }
+
             return {
-                "success" : False ,
-                "message" : f"task with task id {task_id} not found"
+                "success" : True ,
+                "message" : f"task with task id {task_id} marked as completed" ,
+                "task_id" : task_id
             }
 
-        return {
-            "success" : True ,
-            "message" : f"task with task id {task_id} marked as completed" ,
-            "task_id" : task_id
-           
-        }
+
 
 def delete_task_db(task_id : int) :
-    with get_connection() as conn :
+    with closing(get_connection()) as conn :
 
-        cursor = conn.execute(
-            "DELETE FROM tasks WHERE id = ?" ,
-            (task_id,)
-        )
+        with conn :
 
-        
-        if cursor.rowcount == 0 :
+
+            cursor = conn.execute(
+                "DELETE FROM tasks WHERE id = ?" ,
+                (task_id,)
+            )
+
+            
+            if cursor.rowcount == 0 :
+                return {
+                    "success" : False ,
+                    "message" : f"task with task id {task_id} not found"
+                }
+
             return {
-                "success" : False ,
-                "message" : f"task with task id {task_id} not found"
+                "success" : True ,
+                "message" : f"task deleted successfully" ,
+                "task_id" : task_id
             }
 
-        return {
-            "success" : True ,
-            "message" : f"task with task id {task_id} deleted successfully" ,
-            "task_id" : task_id
-        }
 
 
-initialize_db()
+# sqlite3 
+
+# pythons built in sqlite database module 
+# it provides functionality such as retrive , insert , update and delete
+# no need to install separate sqlite server
+# database engine runs inside application process and stores its data in file 
