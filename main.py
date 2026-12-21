@@ -4,7 +4,13 @@
 
 from fastapi import FastAPI 
 from pydantic import BaseModel
-
+from database import (
+    initialize_db ,
+    add_task_db ,
+    get_tasks_db ,
+    complete_task_db ,
+    delete_task_db
+)
 app = FastAPI() 
 
 class Task(BaseModel):
@@ -15,59 +21,31 @@ class Task(BaseModel):
 class TaskCreate(BaseModel):
     description: str
 
-tasks = [
-    Task(id=1 , description="study dbms" , completed=False),
-    Task(id=2, description="Practice DSA", completed=False),
-    Task(id=3, description="Revise Python", completed=True)
-]
+
+initialize_db()
+
+
 
 @app.get("/tasks")
 def get_tasks():
-    return tasks 
+    return get_tasks_db() 
 
 
 @app.post("/tasks")
 def add_task(task_data: TaskCreate):
 
-    new_id = max(
-        (task.id for task in tasks),
-        default=0
-    ) + 1
-
-    new_task = Task(
-        id=new_id,
-        description=task_data.description,
-        completed=False
-    )
-
-    tasks.append(new_task)
+    new_tasks = add_task_db(task_data.description)
 
     return {
-        "message": "Task added successfully",
-        "task": new_task
+        "message" : "Task added successfully",
+        "task" : new_tasks
     }
 
-# def add_task_for_ai(description : str):
-#     new_id = max(task.id for task in tasks) + 1 
-
-#     new_task = Task(
-#         id=new_id,
-#         description=description,
-#         completed=False
-#     )
-
-#     tasks.append(new_task)
-
-#     return new_task
 
 @app.patch("/tasks/{task_id}")
 def complete_task(task_id: int):
-    for task in tasks:
-        if task.id == task_id:
-            task.completed = True
-            return {"message": "Task completed successfully"}
-
-    return {"message": "Task not found"}
+    
+    return complete_task_db(task_id)
 
 
 
@@ -75,27 +53,5 @@ def complete_task(task_id: int):
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id: int):
-    for task in tasks:
-        if task.id == task_id:
-            tasks.remove(task)
-            return {"message": "Task deleted successfully"}
+    return delete_task_db(task_id)
 
-    return {"message": "Task not found"}
-
-
-# def delete_task_for_ai(task_id: int) :
-
-#     for task in tasks :
-#         if(task.id == task_id):
-#             tasks.remove(task)
-
-#             return {
-#                 "success" : True ,
-#                 "message" : "Task deleted successfully" ,
-#                 "task_id" : task_id
-#             }
-
-#     return {
-#         "success" : False ,
-#         "message" : f"Task with Id {task_id} not found"
-#     }
